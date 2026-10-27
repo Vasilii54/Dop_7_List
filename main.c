@@ -6,6 +6,9 @@
 void dump(int* data, int* next);
 void print_by_next(int* data, int* next);
 void push_after(int key, int value, int* data, int* next);
+void push_indice(int indice, int value, int* data, int* next);
+void del_after(int key, int* data, int* next);
+void del_after_indice(int indice, int* data, int* next);
 int get_free(int* next);
 
 int main() {
@@ -17,8 +20,8 @@ int main() {
         data[i] = i*10;
     }
 
-    int* tail = data + 1; // первый элемент зациклен
-    int* head = data + 9;
+    int tail = 1; // первый элемент зациклен
+    int head = 9;
 
     for(int i = 1; i < 9; ++i) {
         next[i] = i + 1;
@@ -28,11 +31,16 @@ int main() {
     }
 
     int value = 35;
-
     push_after(30, value, data, next);
     value = 75;
     push_after(50, value, data, next);
-    // printf("%d\n", get_free(next));
+    value = 67;
+    push_indice(7, value, data, next);
+    value = 111;
+    push_after(90, value, data, next);
+
+    del_after(10, data, next);
+    del_after_indice(3, data, next);
 
     dump(data, next);
     
@@ -78,6 +86,7 @@ int get_free(int* next) { // TODO: сделать поиск свободног�
             return i;
         }
     }
+    printf("Array is full! No empty places. get_free function returning -1.\n");
     return -1;
 }
 
@@ -91,5 +100,36 @@ void push_after(int key, int value, int* data, int* next) {
             return;
         }
     }
+    printf("Key was not found in push_after function! Pushing was not made.\n");
+    return;
+}
+
+void push_indice(int indice, int value, int* data, int* next) {
+    int place = get_free(next);
+    next[place] = next[indice - 1];
+    next[indice - 1] = place;
+    data[place] = value;
+    return;
+}
+
+void del_after(int key, int* data, int* next) {
+    for(int i = 0; i < LEN_ARR; ++i) {
+        if(data[i] == key) {
+            int following = next[i];
+            next[i] = next[following];
+            next[following] = -1;
+            data[following] = 0;
+            return;
+        }
+    }
+    printf("Key was not found in push_after function! Pushing was not made.\n");
+    return;
+}
+
+void del_after_indice(int indice, int* data, int* next) {
+    int following = next[indice];
+    next[indice] = next[following];
+    next[following] = -1;
+    data[following] = 0;
     return;
 }
