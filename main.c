@@ -2,34 +2,48 @@
 #include <stdlib.h>
 
 #define LEN_ARR 15
+#define POISON 777
 
-void dump(int* data, int* next);
-void print_by_next(int* data, int* next);
+void dump(struct element* data, int tail, int head);
+void print_by_next(struct element* data, int tail, int head);
 void push_after(int key, int value, int* data, int* next);
 void push_indice(int indice, int value, int* data, int* next);
 void del_after(int key, int* data, int* next);
 void del_after_indice(int indice, int* data, int* next);
 int get_free(int* next);
 
+// TODO: struct (два числа: значение и индекс следующего), массив из этой struct. Новый dump.
+// TODO: к struct добавить третье число - индекс предыдущего, сделать удаление с этим.
+// TODO: list_verify()
+
+struct element {
+    int prev;
+    int data;
+    int next;
+};
+
 int main() {
 
-    int data[LEN_ARR] = {};
-    int next[LEN_ARR] = {};
+    struct element data[LEN_ARR] = {};
 
-    for(int i = 0; i < 10; ++i) {
-        data[i] = i*10;
+    data[0].data = POISON;
+    data[0].prev = 0;
+    data[0].next = 0;
+
+    for(int i = 1; i < LEN_ARR; ++i) {
+        data[i].prev = -1;
+    }
+
+    for(int i = 1; i < 10; ++i) {
+        data[i].data = 10 * i;
+        data[i].prev = i - 1;
+        data[i].next = i + 1;
     }
 
     int tail = 1; // первый элемент зациклен
     int head = 9;
-
-    for(int i = 1; i < 9; ++i) {
-        next[i] = i + 1;
-    }
-    for(int i = 10; i < LEN_ARR; ++i) {
-        next[i] = -1;
-    }
-
+    data[head].next = 0;
+    /*
     int value = 35;
     push_after(30, value, data, next);
     value = 75;
@@ -38,44 +52,31 @@ int main() {
     push_indice(7, value, data, next);
     value = 111;
     push_after(90, value, data, next);
-
+    
     del_after(10, data, next);
     del_after_indice(3, data, next);
-
-    dump(data, next);
+    */
+    dump(data, tail, head);
     
     printf("------------\n");
 
-    print_by_next(data, next);
+    print_by_next(data, tail, head);
     return 0;
 }
 
-void dump(int* data, int* next) {
-
-    printf("   #:");
+void dump(struct element* data, int tail, int head) {
+    printf("--- DUMP ---\ntail: %d \nhead: %d\n\nIndex    Prev  Data  Next\n", tail, head);
     for(int i = 0; i < LEN_ARR; ++i) {
-        printf(" %3d", i);
-    }
-    putchar('\n');
-
-    printf("data:");
-    for(int i = 0; i < LEN_ARR; ++i) {
-        printf(" %3d", data[i]);
-    }
-    putchar('\n');
-
-    printf("next:");
-    for(int i = 0; i < LEN_ARR; ++i) {
-        printf(" %3d", next[i]);
+        printf(" %3d: %5d %5d %5d\n", i, data[i].prev, data[i].data, data[i].next);
     }
     putchar('\n');
 }
 
-void print_by_next(int* data, int* next) {
-    int i = 1;
+void print_by_next(struct element* data, int tail, int head) {
+    int i = tail;
     while(i != 0) {
-        printf("%d ", data[i]);
-        i = next[i];
+        printf("%d ", data[i].data);
+        i = data[i].next;
     }
     putchar('\n');
 }
