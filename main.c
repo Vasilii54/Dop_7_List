@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <assert.h>
 #include <string.h>
+#include <time.h>
 
 #define LEN_ARR 15
 #define POISON 777
@@ -38,6 +39,16 @@ struct element {
 };
 
 int main() {
+    time_t t = time(NULL);
+    struct tm *tm = localtime(&t);
+
+    char ts[64];
+    strftime(ts, sizeof(ts), "%Y-%m-%d_%H-%M-%S", tm);
+    char* first_buff = (char*)calloc(150, 1);
+    sprintf(first_buff, "mkdir \"C:/Users/erm-v/Documents/Programming_meow"
+        "/First_semester/DOPY_DEDA/Dop_7_List/Dumps/Dump_%s\"", ts);
+    system(first_buff);
+
 
     struct element data[LEN_ARR] = {};
 
@@ -77,9 +88,8 @@ int main() {
     // del_after(10, data);
     // del_after_indice(4, data);
     
-    // list_verify(data); // потом переделать
+    // list_verify(data); // потом переделать   
     // dump(data);
-    
     // printf("------------\nPrinting by next: ");
     // print_by_next(data);
     // printf("------------\nPrinting by prev: ");
@@ -88,7 +98,7 @@ int main() {
     char name[] = "list.dot";
     FILE* list = fopen(name, "w");
     write_list(list, data);
-    char* buff = (char*)calloc(24 + strlen(name), 1);
+    char* buff = (char*)calloc(30 + 90, 1);
     sprintf(buff, "dot -Tpng %s -o output.png", name);
     // printf("<%s>\n", buff);
     system(buff);
