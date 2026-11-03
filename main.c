@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
+#include <string.h>
 
 #define LEN_ARR 15
 #define POISON 777
@@ -13,13 +14,18 @@ void print_by_prev(struct element* data);
 
 void push_after(int key, int value, struct element* data);
 void push_indice(int indice, int value, struct element* data);
-// void push(int value, struct element* data)
+void push(int value, struct element* data);
 
 void del_after(int key, struct element* data);
 void del_after_indice(int indice, struct element* data);
+void del_elem(int value, struct element* data);
 
-int get_free(struct element* data);
+int get_free_first(struct element* data);
 void make_free_array(struct element* data);
+int get_free(struct element* data);
+
+void write_list(FILE* list, struct element* data);
+// void generate_picture(char* name);
 
 // TODO: struct (два числа: значение и индекс следующего), массив из этой struct. Новый dump.
 // TODO: к struct добавить третье число - индекс предыдущего, сделать удаление с этим.
@@ -48,36 +54,44 @@ int main() {
         data[i].prev = i - 1;
         data[i].next = i + 1;
     }
+    data[0].data = 9; // head
 
     data[9].next = 1; // закольцовка списка
     data[1].prev = 9;
 
     make_free_array(data);
     
-    dump(data);
+    // dump(data);
     
-    int value = 35;
-    push_after(30, value, data);
-    value = 75;
-    push_after(50, value, data);
-    value = 67;
-    
+    push(111, data); // закольцовка массива свободных элементов пропадает 
+    del_elem(40, data);
+
+    // int value = 35;
+    // push_after(30, value, data);
+    // value = 75;
+    // push_after(50, value, data);
+    // value = 67; 
     // push_indice(7, value, data);
-    
     // value = 111;
     // push_after(90, value, data);
+    // del_after(10, data);
+    // del_after_indice(4, data);
     
-    del_after(10, data);
-    del_after_indice(4, data);
+    // list_verify(data); // потом переделать
+    // dump(data);
     
-    dump(data);
-    
-    printf("------------\nPrinting by next: ");
-    print_by_next(data);
-    printf("------------\nPrinting by prev: ");
-    print_by_prev(data);
+    // printf("------------\nPrinting by next: ");
+    // print_by_next(data);
+    // printf("------------\nPrinting by prev: ");
+    // print_by_prev(data);
 
-    list_verify(data);
+    char name[] = "list.dot";
+    FILE* list = fopen(name, "w");
+    write_list(list, data);
+    char* buff = (char*)calloc(24 + strlen(name), 1);
+    sprintf(buff, "dot -Tpng %s -o output.png", name);
+    // printf("<%s>\n", buff);
+    system(buff);
     return 0;
 }
 
@@ -99,7 +113,7 @@ void print_by_next(struct element* data) {
 }
 
 void print_by_prev(struct element* data) {
-    int i = data[data[0].next].prev;
+    int i = data[0].data;
     do {
         printf("%d ", data[i].data);
         i = data[i].prev;
@@ -107,7 +121,7 @@ void print_by_prev(struct element* data) {
     putchar('\n');
 }
 
-int get_free(struct element* data) { // TODO: сделать поиск свободного места более эффективным (см. последняя часть лекции - два списка в массиве)
+int get_free_first(struct element* data) { // TODO: сделать поиск свободного места более эффективным (см. последняя часть лекции - два списка в массиве)
     for(int i = 0; i < LEN_ARR; ++i) {
         if(data[i].prev == -1) {
             return i;
@@ -118,7 +132,7 @@ int get_free(struct element* data) { // TODO: сделать поиск своб
 }
 
 void make_free_array(struct element* data) {
-    int first = get_free(data); // first - первый в физическом порядке свободный слот
+    int first = get_free_first(data); // first - первый в физическом порядке свободный слот
     
     assert(first != -1);
 
@@ -134,7 +148,17 @@ void make_free_array(struct element* data) {
     data[previous].next = first; // закольцовываем массив свободных элементов
 }
 
-void push_after(int key, int value, struct element* data) {
+int get_free(struct element* data) {
+    if(data[0].prev == -1) {
+        printf("Space has ended! List is full, get_free func returned -1.\n");
+        return -1;
+    }
+    int res = data[0].prev;
+    data[0].prev = data[res].next;
+    return res;
+}
+
+void push_after(int key, int value, struct element* data) { // REMAKE
     for(int i = 0; i < LEN_ARR; ++i) {
         if(data[i].data == key) {
             int place = get_free(data);
@@ -152,7 +176,30 @@ void push_after(int key, int value, struct element* data) {
     return;
 }
 
-void push_indice(int indice, int value, struct element* data) {
+void push(int value, struct element* data) {
+    int place = get_free(data);
+    
+    int i = data[0].data;
+    data[0].data = place;
+
+    data[data[0].next].prev = place;
+
+    data[place].prev = i;
+    data[place].next = data[0].next; // ... = tail
+    
+    data[i].next = place;
+    data[place].data = value;
+    
+    return;
+}
+
+void push_in_free(int place, struct element* data) {
+    data[place].next = data[0].prev;
+    data[0].prev = place;
+    return;
+}
+
+void push_indice(int indice, int value, struct element* data) { // REMAKE
     int place = get_free(data);
 
     data[place].prev = data[data[indice].next].prev;
@@ -165,7 +212,21 @@ void push_indice(int indice, int value, struct element* data) {
     return;
 }
 
-void del_after(int key, struct element* data) {
+void del_elem(int value, struct element* data) {
+    for(int i = 0; i < LEN_ARR; ++i) {
+        if(data[i].data == value) {
+            data[data[i].prev].next = data[i].next;
+            data[data[i].next].prev = data[i].prev;
+            
+            data[i].prev = -1; 
+            data[i].data = 0;
+            
+            push_in_free(i, data);
+        }
+    }
+}
+
+void del_after(int key, struct element* data) { // REMAKE
     for(int i = 0; i < LEN_ARR; ++i) {
         if(data[i].data == key) {
             int following = data[i].next;
@@ -182,7 +243,7 @@ void del_after(int key, struct element* data) {
     return;
 }
 
-void del_after_indice(int indice, struct element* data) {
+void del_after_indice(int indice, struct element* data) { // REMAKE
     int following = data[indice].next;
 
     data[indice].next = data[following].next;
@@ -193,7 +254,7 @@ void del_after_indice(int indice, struct element* data) {
     return;
 }
 
-void list_verify(struct element* data) {
+void list_verify(struct element* data) { // REMAKE LATER
     // int fl1 = 0;
     // for(int i = 0; i < LEN_ARR; ++i) {
     //     if(data[i].next == data[i].prev) {
@@ -234,4 +295,15 @@ void list_verify(struct element* data) {
         dump(data);
     }
     // printf("List verifying has ended.\n");
+}
+
+void write_list(FILE* list, struct element* data) {
+    fprintf(list, "// Auto generated code\n");
+    fprintf(list, "digraph G{\n");
+    fprintf(list, "rankdir=LR;\n");
+    for(int i = 0; i < LEN_ARR; ++i) {
+        fprintf(list, "%d->%d;\n", i, data[i].next);
+    }
+    fprintf(list, "}\n");
+    fclose(list);
 }
