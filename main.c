@@ -38,6 +38,8 @@ struct element {
     int next;
 };
 
+// создать папку -> создать html -> создать картинку -> положить картинку -> закрыть html
+
 int main() {
     time_t t = time(NULL);
     struct tm *tm = localtime(&t);
@@ -48,6 +50,12 @@ int main() {
     sprintf(first_buff, "mkdir \"C:/Users/erm-v/Documents/Programming_meow"
         "/First_semester/DOPY_DEDA/Dop_7_List/Dumps/Dump_%s\"", ts);
     system(first_buff);
+    free(first_buff);
+
+    char* relative_path = (char*)calloc(150, 1);
+    sprintf(relative_path, "./Dumps/Dump_%s/Dump_%s.html", ts, ts);
+    FILE* Dump_file = fopen(relative_path, "w");
+    fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
 
 
     struct element data[LEN_ARR] = {};
@@ -98,10 +106,13 @@ int main() {
     char name[] = "list.dot";
     FILE* list = fopen(name, "w");
     write_list(list, data);
-    char* buff = (char*)calloc(30 + 90, 1);
-    sprintf(buff, "dot -Tpng %s -o output.png", name);
+    char* buff = (char*)calloc(300, 1);
+    sprintf(buff, "dot -Tpng %s -o output_%s.png && move ./output_%s.png ./Dumps/Dump_%s/output_%s.png && del %s", name, ts, ts, ts, ts, name);
     // printf("<%s>\n", buff);
     system(buff);
+    fprintf(Dump_file, "<img src = \"output_%s.png\">\n", ts);
+
+    fclose(Dump_file);
     return 0;
 }
 
