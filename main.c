@@ -46,6 +46,9 @@ struct element {
 
 // создать папку -> создать html -> создать картинку -> положить картинку -> закрыть html
 
+
+// TODO !!!: потом рассмотреть крайние случаи: нет заполненных ячеек или нет свободных ячеек.
+
 int main() {
     char* ts = get_time();
     make_folder(ts);
@@ -122,14 +125,24 @@ void write_list(FILE* list, struct element* data) {
     fprintf(list, "edge[color=\"darkgreen\",fontcolor=\"blue\",fontsize=12];\n\n"); // задаёт вид рёбер по умолчанию
     
     for(int i = 0; i < LEN_ARR; ++i) { // создание многосекционных узлов
-        fprintf(list, "%d [shape=Mrecord, label=\"<prev> %d | <data> %d | <next> %d\"];\n", i, data[i].prev, data[i].data, data[i].next);
+        fprintf(list, "node_%d [shape=Mrecord, label=\"<prev> %d | <data> %d | <next> %d\"];\n", i, data[i].prev, data[i].data, data[i].next);
+    }
+
+    // индексы списка
+    fprintf(list, "{\nnode[shape=plaintext];\nedge[color=white];\n");
+    for(int i = 0; i < LEN_ARR - 1; ++i) {
+        fprintf(list, "%d -> %d\n", i, i + 1);
+    }
+    fprintf(list, "}\n");
+    for(int i = 0; i < LEN_ARR; ++i) { // теперь каждая вершина будет под своим индексом
+        fprintf(list, "{ rank = same; %d; node_%d; }\n", i, i);
     }
 
     for(int i = 0; i < LEN_ARR; ++i) { // создание связей между узлами
         if(data[i].prev != -1)
-            fprintf(list, "%d:<prev> -> %d:<prev>;\n", i, data[i].prev);
+            fprintf(list, "node_%d:<prev> -> node_%d:<prev>;\n", i, data[i].prev);
         if(data[i].next != -1)
-            fprintf(list, "%d:<next> -> %d:<next>;\n", i, data[i].next);
+            fprintf(list, "node_%d:<next> -> node_%d:<next>;\n", i, data[i].next);
     }
 
     fprintf(list, "}\n");
@@ -243,6 +256,10 @@ void make_free_array(struct element* data) {
         }
     }
     data[previous].next = first; // закольцовываем массив свободных элементов
+
+    // data[first].prev = previous; // первый свободный элемент будет иметь next не -1 а последний свободный элемент
+                                 // это нужно для быстрой перезакольцовки списка свободных элементов после выдачи свободного слота по
+                                 // ИНАЧЕ: выдаём в get_free не элемент data[0].prev, а data[data[0].prev].next
 }
 
 int get_free(struct element* data) {
@@ -250,8 +267,9 @@ int get_free(struct element* data) {
         printf("Space has ended! List is full, get_free func returned -1.\n");
         return -1;
     }
-    int res = data[0].prev;
-    data[0].prev = data[res].next;
+    // int res = data[0].prev;
+    int res = data[data[0].prev].next;
+    data[data[0].prev].next = data[res].next;
     return res;
 }
 
