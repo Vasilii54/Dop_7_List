@@ -119,13 +119,19 @@ void write_list(FILE* list, struct element* data) {
     
     fprintf(list, "rankdir=LR;\n"); // задаёт ориенацию графа слева направо
     fprintf(list, "node[color=\"red\",fontsize=14];\n"); // задаёт вид вершин по умолчанию
-    fprintf(list, "edge[color=\"darkgreen\",fontcolor=\"blue\",fontsize=12];\n"); // задаёт вид рёбер по умолчанию
+    fprintf(list, "edge[color=\"darkgreen\",fontcolor=\"blue\",fontsize=12];\n\n"); // задаёт вид рёбер по умолчанию
     
-    
-
-    for(int i = 0; i < LEN_ARR; ++i) {
-        fprintf(list, "%d->%d;\n", i, data[i].next);
+    for(int i = 0; i < LEN_ARR; ++i) { // создание многосекционных узлов
+        fprintf(list, "%d [shape=Mrecord, label=\"<prev> %d | <data> %d | <next> %d\"];\n", i, data[i].prev, data[i].data, data[i].next);
     }
+
+    for(int i = 0; i < LEN_ARR; ++i) { // создание связей между узлами
+        if(data[i].prev != -1)
+            fprintf(list, "%d:<prev> -> %d:<prev>;\n", i, data[i].prev);
+        if(data[i].next != -1)
+            fprintf(list, "%d:<next> -> %d:<next>;\n", i, data[i].next);
+    }
+
     fprintf(list, "}\n");
     fclose(list);
 }
@@ -173,8 +179,12 @@ void add_picture(char* ts, struct element* data, FILE* Dump_file, const char* he
     write_list(list, data);
 
     char* buff = (char*)calloc(300, 1);
-    sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul && del %s", 
-                           name,     ts, counter,                   ts, counter,           ts,        ts, counter,        name);
+    // sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul && del %s", 
+    //                        name,     ts, counter,                   ts, counter,           ts,        ts, counter,        name);
+    // вариант ниже не удаляет list.dot
+    sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul", 
+                        name,     ts, counter,                   ts, counter,           ts,        ts, counter);
+    
     // printf("<%s>\n", buff);
     system(buff);
     fprintf(Dump_file, "<p style=\"font-size: %dpx;\">%s</p>", TITLE_FONT_SIZE, head);
