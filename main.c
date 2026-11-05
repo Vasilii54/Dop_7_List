@@ -29,7 +29,7 @@ void write_list(FILE* list, struct element* data);
 char* get_time();
 void make_folder(char* ts);
 FILE* get_dump_file(char* ts);
-void add_picture(char* ts, struct element* data, FILE* Dump_file);
+void add_picture(char* ts, struct element* data, FILE* Dump_file, const char* head);
 
 // TODO: struct (два числа: значение и индекс следующего), массив из этой struct. Новый dump.
 // TODO: к struct добавить третье число - индекс предыдущего, сделать удаление с этим.
@@ -50,7 +50,7 @@ int main() {
 
     struct element data[LEN_ARR] = {};
     
-    add_picture(ts, data, Dump_file);
+    add_picture(ts, data, Dump_file, "After initialisation");
 
     data[0].data = POISON;
     data[0].prev = 1;
@@ -70,16 +70,16 @@ int main() {
     data[9].next = 1; // закольцовка списка
     data[1].prev = 9;
     
-    add_picture(ts, data, Dump_file);
+    add_picture(ts, data, Dump_file, "After filling");
 
     make_free_array(data);
     
-    add_picture(ts, data, Dump_file);   
+    add_picture(ts, data, Dump_file, "After making free array");   
     // dump(data);
     
     push(111, data); // закольцовка массива свободных элементов пропадает 
     
-    add_picture(ts, data, Dump_file);
+    add_picture(ts, data, Dump_file, "After pushing 111");
 
     del_elem(40, data);
 
@@ -101,7 +101,7 @@ int main() {
     // printf("------------\nPrinting by prev: ");
     // print_by_prev(data);
 
-    add_picture(ts, data, Dump_file);
+    add_picture(ts, data, Dump_file, "After deleting 40");
     
     free(ts);
     fclose(Dump_file);
@@ -132,22 +132,31 @@ FILE* get_dump_file(char* ts) {
     assert(relative_path != NULL);
     sprintf(relative_path, "./Dumps/Dump_%s/Dump_%s.html", ts, ts);
     FILE* Dump_file = fopen(relative_path, "w");
-    fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
+    
+
+    // fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
+    fprintf(Dump_file, "<pre>\n<p style=\"font-size: 70px;\">ГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА</p>\n");
+
     free(relative_path);
     return Dump_file;
 }
 
-void add_picture(char* ts, struct element* data, FILE* Dump_file) {
-    
+void add_picture(char* ts, struct element* data, FILE* Dump_file, const char* head) {
+    static int counter = 0;
+    counter++;
 
     char name[] = "list.dot";
     FILE* list = fopen(name, "w");
+
     write_list(list, data);
+
     char* buff = (char*)calloc(300, 1);
-    sprintf(buff, "dot -Tpng %s -o output_%s.png && move ./output_%s.png ./Dumps/Dump_%s/output_%s.png >nul && del %s", name, ts, ts, ts, ts, name);
+    sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul && del %s", 
+                           name,     ts, counter,                   ts, counter,           ts,        ts, counter,        name);
     // printf("<%s>\n", buff);
     system(buff);
-    fprintf(Dump_file, "<img src = \"output_%s.png\">\n", ts);
+    fprintf(Dump_file, "<p style=\"font-size: 35px;\">%s</p>", head);
+    fprintf(Dump_file, "<img src = \"output_%s_%d.png\">\n\n<hr>\n\n", ts, counter);
     return;
 }
 
