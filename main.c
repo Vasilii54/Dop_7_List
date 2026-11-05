@@ -26,7 +26,10 @@ void make_free_array(struct element* data);
 int get_free(struct element* data);
 
 void write_list(FILE* list, struct element* data);
-// void generate_picture(char* name);
+char* get_time();
+void make_folder(char* ts);
+FILE* get_dump_file(char* ts);
+void add_picture(char* ts, struct element* data, FILE* Dump_file);
 
 // TODO: struct (два числа: значение и индекс следующего), массив из этой struct. Новый dump.
 // TODO: к struct добавить третье число - индекс предыдущего, сделать удаление с этим.
@@ -41,24 +44,13 @@ struct element {
 // создать папку -> создать html -> создать картинку -> положить картинку -> закрыть html
 
 int main() {
-    time_t t = time(NULL);
-    struct tm *tm = localtime(&t);
-
-    char ts[64];
-    strftime(ts, sizeof(ts), "%Y-%m-%d_%H-%M-%S", tm);
-    char* first_buff = (char*)calloc(150, 1);
-    sprintf(first_buff, "mkdir \"C:/Users/erm-v/Documents/Programming_meow"
-        "/First_semester/DOPY_DEDA/Dop_7_List/Dumps/Dump_%s\"", ts);
-    system(first_buff);
-    free(first_buff);
-
-    char* relative_path = (char*)calloc(150, 1);
-    sprintf(relative_path, "./Dumps/Dump_%s/Dump_%s.html", ts, ts);
-    FILE* Dump_file = fopen(relative_path, "w");
-    fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
-
+    char* ts = get_time();
+    make_folder(ts);
+    FILE* Dump_file = get_dump_file(ts);
 
     struct element data[LEN_ARR] = {};
+    
+    add_picture(ts, data, Dump_file);
 
     data[0].data = POISON;
     data[0].prev = 1;
@@ -77,12 +69,18 @@ int main() {
 
     data[9].next = 1; // закольцовка списка
     data[1].prev = 9;
+    
+    add_picture(ts, data, Dump_file);
 
     make_free_array(data);
     
+    add_picture(ts, data, Dump_file);   
     // dump(data);
     
     push(111, data); // закольцовка массива свободных элементов пропадает 
+    
+    add_picture(ts, data, Dump_file);
+
     del_elem(40, data);
 
     // int value = 35;
@@ -103,17 +101,54 @@ int main() {
     // printf("------------\nPrinting by prev: ");
     // print_by_prev(data);
 
+    add_picture(ts, data, Dump_file);
+    
+    free(ts);
+    fclose(Dump_file);
+    return 0;
+}
+
+char* get_time() {
+    time_t t = time(NULL);
+    struct tm *tm = localtime(&t);
+
+    char* ts = (char*)calloc(64, 1);
+    assert(ts != NULL);
+    strftime(ts, 64, "%Y-%m-%d_%H-%M-%S", tm);
+    return ts;
+}
+
+void make_folder(char* ts) {
+    char* first_buff = (char*)calloc(150, 1);
+    assert(first_buff != NULL);
+    sprintf(first_buff, "mkdir \"C:/Users/erm-v/Documents/Programming_meow"
+        "/First_semester/DOPY_DEDA/Dop_7_List/Dumps/Dump_%s\"", ts);
+    system(first_buff);
+    free(first_buff);
+}
+
+FILE* get_dump_file(char* ts) {
+    char* relative_path = (char*)calloc(150, 1);
+    assert(relative_path != NULL);
+    sprintf(relative_path, "./Dumps/Dump_%s/Dump_%s.html", ts, ts);
+    FILE* Dump_file = fopen(relative_path, "w");
+    fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
+    free(relative_path);
+    return Dump_file;
+}
+
+void add_picture(char* ts, struct element* data, FILE* Dump_file) {
+    
+
     char name[] = "list.dot";
     FILE* list = fopen(name, "w");
     write_list(list, data);
     char* buff = (char*)calloc(300, 1);
-    sprintf(buff, "dot -Tpng %s -o output_%s.png && move ./output_%s.png ./Dumps/Dump_%s/output_%s.png && del %s", name, ts, ts, ts, ts, name);
+    sprintf(buff, "dot -Tpng %s -o output_%s.png && move ./output_%s.png ./Dumps/Dump_%s/output_%s.png >nul && del %s", name, ts, ts, ts, ts, name);
     // printf("<%s>\n", buff);
     system(buff);
     fprintf(Dump_file, "<img src = \"output_%s.png\">\n", ts);
-
-    fclose(Dump_file);
-    return 0;
+    return;
 }
 
 void dump(struct element* data) {
