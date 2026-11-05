@@ -7,6 +7,9 @@
 #define LEN_ARR 15
 #define POISON 777
 
+#define HEADER_FONT_SIZE 70
+#define TITLE_FONT_SIZE 35
+
 void dump(struct element* data);
 void list_verify(struct element* data);
 
@@ -108,6 +111,25 @@ int main() {
     return 0;
 }
 
+void write_list(FILE* list, struct element* data) {
+    fprintf(list, "// Auto generated code\n");
+    fprintf(list, "digraph G{\n");  
+
+    // fprintf(list, "size=\"6.7,15\";\n"); // позволяет задать ширину картинке. Может быть полезно для печати, но урезает качество
+    
+    fprintf(list, "rankdir=LR;\n"); // задаёт ориенацию графа слева направо
+    fprintf(list, "node[color=\"red\",fontsize=14];\n"); // задаёт вид вершин по умолчанию
+    fprintf(list, "edge[color=\"darkgreen\",fontcolor=\"blue\",fontsize=12];\n"); // задаёт вид рёбер по умолчанию
+    
+    
+
+    for(int i = 0; i < LEN_ARR; ++i) {
+        fprintf(list, "%d->%d;\n", i, data[i].next);
+    }
+    fprintf(list, "}\n");
+    fclose(list);
+}
+
 char* get_time() {
     time_t t = time(NULL);
     struct tm *tm = localtime(&t);
@@ -135,7 +157,7 @@ FILE* get_dump_file(char* ts) {
     
 
     // fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
-    fprintf(Dump_file, "<pre>\n<p style=\"font-size: 70px;\">ГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА</p>\n");
+    fprintf(Dump_file, "<pre>\n<p style=\"font-size: %dpx;\">ГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА</p>\n", HEADER_FONT_SIZE);
 
     free(relative_path);
     return Dump_file;
@@ -155,7 +177,7 @@ void add_picture(char* ts, struct element* data, FILE* Dump_file, const char* he
                            name,     ts, counter,                   ts, counter,           ts,        ts, counter,        name);
     // printf("<%s>\n", buff);
     system(buff);
-    fprintf(Dump_file, "<p style=\"font-size: 35px;\">%s</p>", head);
+    fprintf(Dump_file, "<p style=\"font-size: %dpx;\">%s</p>", TITLE_FONT_SIZE, head);
     fprintf(Dump_file, "<img src = \"output_%s_%d.png\">\n\n<hr>\n\n", ts, counter);
     return;
 }
@@ -360,15 +382,4 @@ void list_verify(struct element* data) { // REMAKE LATER
         dump(data);
     }
     // printf("List verifying has ended.\n");
-}
-
-void write_list(FILE* list, struct element* data) {
-    fprintf(list, "// Auto generated code\n");
-    fprintf(list, "digraph G{\n");
-    fprintf(list, "rankdir=LR;\n");
-    for(int i = 0; i < LEN_ARR; ++i) {
-        fprintf(list, "%d->%d;\n", i, data[i].next);
-    }
-    fprintf(list, "}\n");
-    fclose(list);
 }
