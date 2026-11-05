@@ -145,6 +145,8 @@ void write_list(FILE* list, struct element* data) {
             fprintf(list, "node_%d:<next> -> node_%d:<next>;\n", i, data[i].next);
     }
 
+    fprintf(list, "node_0:<data> -> node_%d;\n", data[0].data); // связь от data[0].data к head
+
     fprintf(list, "}\n");
     fclose(list);
 }
@@ -294,7 +296,7 @@ void push_after(int key, int value, struct element* data) { // REMAKE
 void push(int value, struct element* data) {
     int place = get_free(data);
     
-    int i = data[0].data;
+    int i = data[0].data; // data[0].data == head
     data[0].data = place;
 
     data[data[0].next].prev = place;
@@ -309,8 +311,11 @@ void push(int value, struct element* data) {
 }
 
 void push_in_free(int place, struct element* data) {
-    data[place].next = data[0].prev;
-    data[0].prev = place;
+    data[place].next = data[data[0].prev].next;
+    data[data[0].prev].next = place;
+
+    // data[place].next = data[0].prev;
+    // data[0].prev = place;
     return;
 }
 
