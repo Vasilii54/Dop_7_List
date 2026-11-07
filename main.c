@@ -34,6 +34,8 @@ void make_folder(char* ts);
 FILE* get_dump_file(char* ts);
 void add_picture(char* ts, struct element* data, FILE* Dump_file, const char* head);
 
+// ABOUT: этот двусвязный список имеет только push в конец и удаление любого элемента, он не обрабатывает крайние случаи
+
 // TODO: struct (два числа: значение и индекс следующего), массив из этой struct. Новый dump.
 // TODO: к struct добавить третье число - индекс предыдущего, сделать удаление с этим.
 // TODO: list_verify()
@@ -83,7 +85,7 @@ int main() {
     add_picture(ts, data, Dump_file, "After making free array");   
     // dump(data);
     
-    push(111, data); // закольцовка массива свободных элементов пропадает 
+    push(111, data);
     
     add_picture(ts, data, Dump_file, "After pushing 111");
 
@@ -124,28 +126,43 @@ void write_list(FILE* list, struct element* data) {
     fprintf(list, "node[color=\"red\",fontsize=14];\n"); // задаёт вид вершин по умолчанию
     fprintf(list, "edge[color=\"darkgreen\",fontcolor=\"blue\",fontsize=12];\n\n"); // задаёт вид рёбер по умолчанию
     
-    for(int i = 0; i < LEN_ARR; ++i) { // создание многосекционных узлов
-        fprintf(list, "node_%d [shape=Mrecord, label=\"<prev> %d | <data> %d | <next> %d\"];\n", i, data[i].prev, data[i].data, data[i].next);
+    // нулевая вершина особенная, служебная. Покрасим её иначе:
+    fprintf(list, "node_%d [shape=Mrecord, color=\"#ccd30b\", label=\"<prev> %d | <data> %d | <next> %d\"];\n", 0, data[0].prev, data[0].data, data[0].next);
+
+    for(int i = 1; i < LEN_ARR; ++i) { // создание многосекционных узлов
+        char color[8] = "";
+        if(data[i].prev == -1) { // цвета вершин
+            strcpy(color, "#ea0d0d");
+        } else {
+            strcpy(color, "#06b106");
+        }
+        fprintf(list, "node_%d [shape=Mrecord, color = \"%s\", label=\"<prev> %d | <data> %d | <next> %d\"];\n", i, color, data[i].prev, data[i].data, data[i].next);
     }
 
     // индексы списка
     fprintf(list, "{\nnode[shape=plaintext];\nedge[color=white];\n");
     for(int i = 0; i < LEN_ARR - 1; ++i) {
-        fprintf(list, "%d -> %d\n", i, i + 1);
+        fprintf(list, "%d -> %d [weight=777]\n", i, i + 1); // УВЕЛИЧЕНИЕ ВЕСА МЕЖДУ ПОСЛЕДОВАТЕЛЬНЫМИ НОМЕРАМИ
     }
+    
+    // for(int i = 0; i < LEN_ARR - 1; ++i) { // невидимые и очень тяжёлые связи между вершинами
+    //     fprintf(list, "node_%d -> node_%d [weight=777]\n", i, i + 1);
+    // }
+
     fprintf(list, "}\n");
     for(int i = 0; i < LEN_ARR; ++i) { // теперь каждая вершина будет под своим индексом
         fprintf(list, "{ rank = same; %d; node_%d; }\n", i, i);
     }
 
+    // ВСЕ СВЯЗИ НИЖЕ НЕ ИМЕЮТ ВЕСА
     for(int i = 0; i < LEN_ARR; ++i) { // создание связей между узлами
         if(data[i].prev != -1)
-            fprintf(list, "node_%d:<prev> -> node_%d:<prev>;\n", i, data[i].prev);
+            fprintf(list, "node_%d:<prev> -> node_%d:<prev>[constraint=false, style=\"dashed\",color=\"#1757d6\"];\n", i, data[i].prev); // constraint=false -> ребро не имеет веса
         if(data[i].next != -1)
-            fprintf(list, "node_%d:<next> -> node_%d:<next>;\n", i, data[i].next);
+            fprintf(list, "node_%d:<next> -> node_%d:<next>[constraint=false, color=\"#e11c54\"];\n", i, data[i].next);
     }
-
-    fprintf(list, "node_0:<data> -> node_%d;\n", data[0].data); // связь от data[0].data к head
+    // head
+    fprintf(list, "node_0:<data> -> node_%d[style=\"bold\",color=\"#0cd7c6\"];\n", data[0].data); // связь от data[0].data к head
 
     fprintf(list, "}\n");
     fclose(list);
@@ -194,11 +211,11 @@ void add_picture(char* ts, struct element* data, FILE* Dump_file, const char* he
     write_list(list, data);
 
     char* buff = (char*)calloc(300, 1);
-    // sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul && del %s", 
-    //                        name,     ts, counter,                   ts, counter,           ts,        ts, counter,        name);
-    // вариант ниже не удаляет list.dot
-    sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul", 
-                        name,     ts, counter,                   ts, counter,           ts,        ts, counter);
+    sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul && del %s", 
+                           name,     ts, counter,                   ts, counter,           ts,        ts, counter,        name);
+    // вариант ниже не удаляет list.dot, нужен для отладки
+    // sprintf(buff, "dot -Tpng %s -o output_%s_%d.png && move ./output_%s_%d.png ./Dumps/Dump_%s/output_%s_%d.png >nul", 
+    //                     name,     ts, counter,                   ts, counter,           ts,        ts, counter);
     
     // printf("<%s>\n", buff);
     system(buff);
@@ -313,9 +330,6 @@ void push(int value, struct element* data) {
 void push_in_free(int place, struct element* data) {
     data[place].next = data[data[0].prev].next;
     data[data[0].prev].next = place;
-
-    // data[place].next = data[0].prev;
-    // data[0].prev = place;
     return;
 }
 
