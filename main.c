@@ -89,7 +89,30 @@ int main() {
     
     add_picture(ts, data, Dump_file, "After pushing 111");
 
-    del_elem(40, data);
+    // push(222, data);
+    // push(333, data);
+
+    // add_picture(ts, data, Dump_file, "After pushing 222 and 333");
+
+    // push(444, data);
+
+    // add_picture(ts, data, Dump_file, "After pushing 444");
+
+    // push(555, data);
+
+    // add_picture(ts, data, Dump_file, "After pushing 555");
+
+    // push(777, data);
+
+    // add_picture(ts, data, Dump_file, "After pushing 777");
+
+    // push(888, data);
+
+    // add_picture(ts, data, Dump_file, "After pushing 888");
+
+    // push(999, data);
+
+    // add_picture(ts, data, Dump_file, "After pushing 999");
 
     // int value = 35;
     // push_after(30, value, data);
@@ -109,8 +132,19 @@ int main() {
     // printf("------------\nPrinting by prev: ");
     // print_by_prev(data);
 
-    add_picture(ts, data, Dump_file, "After deleting 40");
-    
+    // del_elem(40, data);
+    // add_picture(ts, data, Dump_file, "After deleting 40");
+    del_elem(111, data);
+    for(int i = 1; i < 10; ++i) {
+        del_elem(i*10, data);
+        add_picture(ts, data, Dump_file, "After deleting element");
+    }
+    for(int i = 1; i < 6; ++i) {
+        del_elem(i*111, data);
+        add_picture(ts, data, Dump_file, "After deleting element");
+    }
+    del_elem(1000, data);
+
     free(ts);
     fclose(Dump_file);
     return 0;
@@ -156,13 +190,15 @@ void write_list(FILE* list, struct element* data) {
 
     // ВСЕ СВЯЗИ НИЖЕ НЕ ИМЕЮТ ВЕСА
     for(int i = 0; i < LEN_ARR; ++i) { // создание связей между узлами
-        if(data[i].prev != -1)
-            fprintf(list, "node_%d:<prev> -> node_%d:<prev>[constraint=false, style=\"dashed\",color=\"#1757d6\"];\n", i, data[i].prev); // constraint=false -> ребро не имеет веса
-        if(data[i].next != -1)
+        if(data[i].prev == -1 && data[i].next != -1) {
             fprintf(list, "node_%d:<next> -> node_%d:<next>[constraint=false, color=\"#e11c54\"];\n", i, data[i].next);
+        } else if(data[i].prev != -1 && data[i].next != -1) {
+            fprintf(list, "node_%d:<prev> -> node_%d:<prev>[constraint=false, style=\"dashed\",color=\"#1757d6\"];\n", i, data[i].prev); // constraint=false -> ребро не имеет веса
+            fprintf(list, "node_%d:<next> -> node_%d:<next>[constraint=false, color=\"#0ac350\"];\n", i, data[i].next);    
+        }
     }
     // head
-    fprintf(list, "node_0:<data> -> node_%d[style=\"bold\",color=\"#0cd7c6\"];\n", data[0].data); // связь от data[0].data к head
+    if(data[0].data != -1) fprintf(list, "node_0:<data> -> node_%d[style=\"bold\",color=\"#0cd7c6\"];\n", data[0].data); // связь от data[0].data к head
 
     fprintf(list, "}\n");
     fclose(list);
@@ -250,7 +286,7 @@ void print_by_prev(struct element* data) {
     putchar('\n');
 }
 
-int get_free_first(struct element* data) { // TODO: сделать поиск свободного места более эффективным (см. последняя часть лекции - два списка в массиве)
+int get_free_first(struct element* data) { 
     for(int i = 0; i < LEN_ARR; ++i) {
         if(data[i].prev == -1) {
             return i;
@@ -275,10 +311,6 @@ void make_free_array(struct element* data) {
         }
     }
     data[previous].next = first; // закольцовываем массив свободных элементов
-
-    // data[first].prev = previous; // первый свободный элемент будет иметь next не -1 а последний свободный элемент
-                                 // это нужно для быстрой перезакольцовки списка свободных элементов после выдачи свободного слота по
-                                 // ИНАЧЕ: выдаём в get_free не элемент data[0].prev, а data[data[0].prev].next
 }
 
 int get_free(struct element* data) {
@@ -313,6 +345,14 @@ void push_after(int key, int value, struct element* data) { // REMAKE
 void push(int value, struct element* data) {
     int place = get_free(data);
     
+    if(place == -1) {
+        printf("Space has ended. Pushing of element %d was not made.\n", value);
+        return;
+    }
+    if(place == data[0].prev) {
+        data[0].prev = -1;
+    }
+
     int i = data[0].data; // data[0].data == head
     data[0].data = place;
 
@@ -349,6 +389,18 @@ void push_indice(int indice, int value, struct element* data) { // REMAKE
 void del_elem(int value, struct element* data) {
     for(int i = 0; i < LEN_ARR; ++i) {
         if(data[i].data == value) {
+            if(i == data[0].next) {
+                data[0].next = data[i].next;
+            }
+            if(i == data[0].data) {
+                if(data[i].prev != i) {
+                    data[0].data = data[i].prev;
+                } else {
+                    data[0].data = -1;
+                    data[0].next = -1;
+                }
+            }
+
             data[data[i].prev].next = data[i].next;
             data[data[i].next].prev = data[i].prev;
             
@@ -356,8 +408,10 @@ void del_elem(int value, struct element* data) {
             data[i].data = 0;
             
             push_in_free(i, data);
+            return;
         }
     }
+    printf("Element %d was not found! Deleting was not made.\n", value);
 }
 
 void del_after(int key, struct element* data) { // REMAKE
